@@ -774,6 +774,14 @@ unsafe fn collect_target_sessions(
     ordered
 }
 
+fn resolve_display_name(sessions: &[MixerSession], target_exe: &str) -> String {
+    sessions
+        .iter()
+        .find(|s| s.exe_name.eq_ignore_ascii_case(target_exe))
+        .map(|s| s.display_name.clone())
+        .unwrap_or_else(|| pretty_name_from_exe(target_exe))
+}
+
 unsafe fn adjust_app_volume_com(
     target_exe: &str,
     delta: f32,
@@ -809,7 +817,7 @@ unsafe fn adjust_app_volume_com(
     let unmute = delta > 0.0 && was_muted;
     let final_muted = if unmute { false } else { was_muted };
 
-    let display_name = sessions[0].display_name.clone();
+    let display_name = resolve_display_name(&sessions, target_exe);
     let exe_path = sessions.iter().find_map(|s| s.exe_path.clone());
 
     for session in &sessions {
@@ -851,7 +859,7 @@ unsafe fn toggle_app_mute_com(target_exe: &str) -> Result<Option<VolumeChangeRes
     let next_muted = !was_muted;
     let linear_vol = base_volume.unwrap_or(1.0).clamp(0.0, 1.0);
     let volume = linear_to_perceptual(linear_vol);
-    let display_name = sessions[0].display_name.clone();
+    let display_name = resolve_display_name(&sessions, target_exe);
     let exe_path = sessions.iter().find_map(|s| s.exe_path.clone());
 
     for session in &sessions {
